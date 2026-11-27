@@ -1,111 +1,118 @@
 import { Request, Response, NextFunction } from "express";
 import { HTTP_STATUS } from "../../../constants/httpConstants";
-import * as itemService from "../services/loanService";
-import { Item } from "../models/loanModel";
-import { successResponse } from "../models/responseModel";
+import * as loanService from "../services/loanService";
+import { Loan } from "../models/loanModel";
 
 /**
- * Manages requests and reponses to retrieve all Items
- * @param req - The express Request
- * @param res  - The express Response
- * @param next - The express middleware chaining function
+ * gets all loan applications.
  */
-export const getAllItems = async (
+export const getAllLoans = (
     req: Request,
     res: Response,
     next: NextFunction
-): Promise<void> => {
+): void => {
     try {
-        const items: Item[] = await itemService.getAllItems();
-        res.status(HTTP_STATUS.OK).json(
-            successResponse(items, "Items successfully retireved")
-        );
-    } catch (error: unknown) {
-        next(error);
-    }
-};
+        const loans: Loan[] = loanService.getAllLoans();
 
-/**
- * Manages requests, reponses, and validation to create an Item
- * @param req - The express Request
- * @param res  - The express Response
- * @param next - The express middleware chaining function
- */
-export const createItem = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-): Promise<void> => {
-    try {
-        // Extract only the fields we want (destructuring)
-        // const name: string = req.body.name;
-        // const description: string = req.body.description;
-        const { name, description, price } = req.body;
-
-        const newItem: Item = await itemService.createItem({
-            name,
-            description,
-            price,
+        res.status(HTTP_STATUS.OK).json({
+            message: "Loan applications retrieved",
+            count: loans.length,
+            data: loans,
         });
-        res.status(HTTP_STATUS.CREATED).json(
-            successResponse(newItem, "Item created successfully")
-        );
     } catch (error: unknown) {
         next(error);
     }
 };
 
 /**
- * Manages requests and reponses to update an Item
- * @param req - The express Request
- * @param res  - The express Response
- * @param next - The express middleware chaining function
+ * Retrieves a single loan application.
  */
-export const updateItem = async (
+export const getLoanById = (
     req: Request,
     res: Response,
     next: NextFunction
-): Promise<void> => {
+): void => {
     try {
-        // const id: string = req.params.id;
-        const { id } = req.params;
+        const id: number = Number(req.params.id);
+        const loan: Loan = loanService.getLoanById(id);
 
-        // Extract update fields
-        const { name, description, price } = req.body;
+        res.status(HTTP_STATUS.OK).json({
+            message: "Loan application retrieved",
+            data: loan,
+        });
+    } catch (error: unknown) {
+        next(error);
+    }
+};
 
-        // create the update item object with the fields to be updated
-        const updatedItem: Item = await itemService.updateItem(id, {
-            name,
-            description,
-            price,
+/**
+ * Creates a new loan application.
+ */
+export const createLoan = (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): void => {
+    try {
+        const { applicant, amount } = req.body;
+
+        const newLoan: Loan = loanService.createLoan({
+            applicant,
+            amount,
         });
 
-        res.status(HTTP_STATUS.OK).json(
-            successResponse(updatedItem, "Item updated successfully")
-        );
+        res.status(HTTP_STATUS.CREATED).json({
+            message: "Loan application created",
+            data: newLoan,
+        });
     } catch (error: unknown) {
         next(error);
     }
 };
 
 /**
- * Manages requests and reponses to delete an Item
- * @param req - The express Request
- * @param res  - The express Response
- * @param next - The express middleware chaining function
+ * Updates an existing loan application.
  */
-export const deleteItem = async (
+export const updateLoan = (
     req: Request,
     res: Response,
     next: NextFunction
-): Promise<void> => {
+): void => {
     try {
-        const id: string = req.params.id;
+        const id: number = Number(req.params.id);
+        const { applicant, amount, status } = req.body;
 
-        await itemService.deleteItem(id);
-        res.status(HTTP_STATUS.OK).json(
-            successResponse("Item successfully deleted")
-        );
+        const updatedLoan: Loan = loanService.updateLoan(id, {
+            applicant,
+            amount,
+            status,
+        });
+
+        res.status(HTTP_STATUS.OK).json({
+            message: "Loan application updated",
+            data: updatedLoan,
+        });
+    } catch (error: unknown) {
+        next(error);
+    }
+};
+
+/**
+ * Deletes a loan application.
+ */
+export const deleteLoan = (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): void => {
+    try {
+        const id: number = Number(req.params.id);
+
+        loanService.deleteLoan(id);
+
+        res.status(HTTP_STATUS.OK).json({
+            message: "Loan application deleted",
+        });
     } catch (error: unknown) {
         next(error);
     }
