@@ -1,37 +1,39 @@
 import express, { Router } from "express";
 import { validateRequest } from "../middleware/validate";
-import { itemSchemas } from "../validations/loanValidation";
-import * as itemController from "../controllers/loanController";
-import authenticate from "../middleware/authenticate";
-import isAuthorized from "../middleware/authorize";
+import { loanSchemas } from "../validations/loanValidation";
+import * as loanController from "../controllers/loanController";
 
 const router: Router = express.Router();
 
-// "/api/v1/items" prefixes all below routes
-router.get(
-    "/",
-    authenticate,
-    itemController.getAllItems);
+// GET all loan applications
+router.get("/", loanController.getAllLoans);
 
+// GET a single loan application
+router.get(
+    "/:id",
+    validateRequest(loanSchemas.byId),
+    loanController.getLoanById
+);
+
+// POST a new loan application
 router.post(
     "/",
-    authenticate,
-    isAuthorized({hasRole: ["admin", "manager"]}),
-    validateRequest(itemSchemas.create),
-    itemController.createItem
+    validateRequest(loanSchemas.create),
+    loanController.createLoan
 );
 
+// PUT an existing loan application
 router.put(
     "/:id",
-    authenticate,
-    isAuthorized({hasRole: ["admin", "manager"], allowSameUser: true}),
-    validateRequest(itemSchemas.update),
-    itemController.updateItem
+    validateRequest(loanSchemas.update),
+    loanController.updateLoan
 );
+
+// DELETE a loan application
 router.delete(
     "/:id",
-    authenticate,
-    isAuthorized({hasRole: ["admin", "manager"]}),
-    itemController.deleteItem);
+    validateRequest(loanSchemas.byId),
+    loanController.deleteLoan
+);
 
 export default router;
