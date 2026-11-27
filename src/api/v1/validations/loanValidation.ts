@@ -5,6 +5,11 @@ import { RequestSchema } from "../middleware/validate";
  * Loan validation schemas organized by request type.
  */
 export const loanSchemas: Record<string, RequestSchema> = {
+    byId: {
+        params: Joi.object({
+            id: Joi.number().integer().positive().required(),
+        }),
+    },
     create: {
         body: Joi.object({
             applicant: Joi.string().trim().required().messages({
