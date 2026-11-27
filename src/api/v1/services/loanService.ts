@@ -1,130 +1,95 @@
-import {
-    QuerySnapshot,
-    DocumentData,
-    DocumentSnapshot,
-} from "firebase-admin/firestore";
-import { Item } from "../models/loanModel";
-import {
-    createDocument,
-    getDocuments,
-    getDocumentById,
-    updateDocument,
-    deleteDocument,
-} from "../repositories/firestoreRepository";
+import { Loan } from "../models/loanModel";
+import { loans } from "../data/loans";
+import { ServiceError } from "../errors/errors";
+import { HTTP_STATUS } from "../../../constants/httpConstants";
 
-// reference to the firestore collection name
-const COLLECTION: string = "items";
+let nextId: number = Math.max(...loans.map((loan) => loan.id), 0) + 1;
 
 /**
- * Retrieves all items from storage
- * @returns Array of all items
+ * Gets all loan applications.
  */
-export const getAllItems = async (): Promise<Item[]> => {
-    try {
-        const snapshot: QuerySnapshot = await getDocuments(COLLECTION);
-        const items: Item[] = snapshot.docs.map((doc) => {
-            const data: DocumentData = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt.toDate(),
-                updatedAt: data.updatedAt.toDate(),
-            } as Item;
-        });
-
-        return items;
-    } catch (error: unknown) {
-        throw error;
-    }
+export const getAllLoans = (): Loan[] => {
+    return structuredClone(loans);
 };
 
 /**
- * Creates a new item
- * @param itemData - The data for the new item (name and description)
- * @returns The created item with generated ID
+ * Gets a loan application by ID.
  */
-export const createItem = async (itemData: {
-    name: string;
-    description: string;
-    price?: number;
-}): Promise<Item> => {
-    const dateNow = new Date();
-    const newItem: Partial<Item> = {
-        ...itemData,
-        createdAt: dateNow,
-        updatedAt: dateNow,
+export const getLoanById = (id: number): Loan => {
+    const loan: Loan | undefined = loans.find(
+        (loan) => loan.id === id
+    );
+
+    if (!loan) {
+        throw new ServiceError(
+            "Loan application not found",
+            "LOAN_NOT_FOUND",
+            HTTP_STATUS.NOT_FOUND
+        );
+    }
+
+    return structuredClone(loan);
+};
+
+/**
+ * Creates a new loan application.
+ */
+export const createLoan = (loanData: {
+    applicant: string;
+    amount: number;
+}): Loan => {
+    const newLoan: Loan = {
+        id: nextId++,
+        applicant: loanData.applicant,
+        amount: loanData.amount,
+        status: "pending",
+        createdAt: new Date().toISOString(),
     };
 
-    const itemId: string = await createDocument<Item>(COLLECTION, newItem);
+    loans.push(newLoan);
 
-    return structuredClone({ id: itemId, ...newItem } as Item);
+    return structuredClone(newLoan);
 };
 
 /**
- * Retrieves a single item by ID from the database
- * @param id - This ID of the item to retrieve
- * @returns The item if found
+ * Updates an existing loan application.
  */
-export const getItemById = async (id: string): Promise<Item> => {
-    const doc: DocumentSnapshot | null = await getDocumentById(COLLECTION, id);
+export const updateLoan = (
+    id: number,
+    loanData: Partial<Pick<Loan, "applicant" | "amount" | "status">>
+): Loan => {
+    const loan: Loan = getLoanById(id);
 
-    if (!doc) {
-        throw new Error(`Item with ID ${id} not found`);
+    if (loanData.applicant !== undefined) {
+        loan.applicant = loanData.applicant;
     }
 
-    const data: DocumentData | undefined = doc.data();
-    const item: Item = {
-        id: doc.id,
-        ...data,
-    } as Item;
+    if (loanData.amount !== undefined) {
+        loan.amount = loanData.amount;
+    }
 
-    return structuredClone(item);
+    if (loanData.status !== undefined) {
+        loan.status = loanData.status;
+    }
+
+    const index: number = loans.findIndex(
+        (loan) => loan.id === id
+    );
+
+    loans[index] = loan;
+
+    return structuredClone(loan);
 };
 
 /**
- * Updates (replaces) an existing item
- * @param id - The ID of the item to update
- * @param itemData - The fields to updates (name and/or description)
- * @returns The updated item
- * @throws Error if item with given ID is not found
+ * Deletes a loan application.
  */
-export const updateItem = async (
-    id: string,
-    itemData: Pick<Item, "name" | "description" | "price">
-): Promise<Item> => {
-    // check if the item exists before updating
-    const item: Item = await getItemById(id);
-    if (!item) {
-        throw new Error(`Item with ID ${id} not found`);
-    }
+export const deleteLoan = (id: number): void => {
+    getLoanById(id);
 
-    const updateItem: Item = {
-        ...item,
-        updatedAt: new Date(),
-    };
+    const index: number = loans.findIndex(
+        (loan) => loan.id === id
+    );
 
-    // I went for the simple option to only update defined values, you could also use an Object method like Object.entries() to be less verbose
-    if (itemData.name !== undefined) updateItem.name = itemData.name;
-    if (itemData.description !== undefined)
-        updateItem.description = itemData.description;
-    if (itemData.price !== undefined) updateItem.price = itemData.price;
-
-    await updateDocument<Item>(COLLECTION, id, updateItem);
-
-    return structuredClone(updateItem);
-};
-
-/**
- * Deletes an item from storage
- * @param id - The ID of the item to delete
- * @throws Error if item with given ID is not found
- */
-export const deleteItem = async (id: string): Promise<void> => {
-    // check if the item exists before deleting
-    const item: Item = await getItemById(id);
-    if (!item) {
-        throw new Error(`Item with ID ${id} not found`);
-    }
-
-    await deleteDocument(COLLECTION, id);
+    loans.splice(index, 1);
 };
