@@ -1,11 +1,15 @@
 /**
- * Represents an item in the system
+ * Represents the possible statuses of a loan application.
  */
-export interface Item {
-    id: string;
-    name: string;
-    description: string;
-    price?: number;
-    createdAt: Date;
-    updatedAt: Date;
+export type LoanStatus = "pending" | "under_review" | "flagged";
+
+/**
+ * Represents a high-risk loan application.
+ */
+export interface Loan {
+    id: number;
+    applicant: string;
+    amount: number;
+    status: LoanStatus;
+    createdAt: string;
 }
