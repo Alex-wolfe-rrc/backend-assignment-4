@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { ObjectSchema } from "joi";
 import { MiddlewareFunction } from "../types/express";
-import { HTTP_STATUS } from "../../../constants/httpConstants";
+import { ValidationError } from "../errors/errors";
 
 export interface RequestSchema {
     body?: ObjectSchema;
@@ -30,7 +30,7 @@ export const validateRequest = (
     const STRIP_QUERY: boolean = false;
 
     // returns a Middleware Function
-    return (req: Request, res: Response, next: NextFunction) => {
+    return (req: Request, _res: Response, next: NextFunction) => {
         try {
             const errors: string[] = [];
 
@@ -97,21 +97,18 @@ export const validateRequest = (
                 );
             }
 
-            // If there are any validation erros, return them
             if (errors.length > 0) {
-                return res.status(HTTP_STATUS.BAD_REQUEST).json({
-                    error: `Validation error: ${errors.join(", ")}`,
-                });
+                next(
+                    new ValidationError(
+                        `Validation error: ${errors.join(", ")}`
+                    )
+                );
+                return;
             }
 
             next();
         } catch (error: unknown) {
-            const errorMessage =
-                error instanceof Error ? error.message : String(error);
-            console.error(errorMessage);
-            res.status(HTTP_STATUS.BAD_REQUEST).json({
-                message: "Error occurred during validation",
-            });
+            next(error);
         }
     };
 };
