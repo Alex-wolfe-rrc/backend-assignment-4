@@ -1,6 +1,5 @@
 // import the express application and type definition
 import express, { Express } from "express";
-import morgan from "morgan";
 import {
     accessLogger,
     errorLogger,
@@ -32,8 +31,6 @@ interface HealthCheckResponse {
     timestamp: string;
     version: string;
 }
-// Middleware START
-app.use(morgan("combined"));
 
 // Ensures incoming body is correctly parsed to JSON, otherwise req.body would be undefined
 app.use(express.json());
