@@ -1,8 +1,8 @@
-// Always mock firestore in every test
 jest.mock("../src/config/firebaseConfig", () => ({
     auth: {
         verifyIdToken: jest.fn(),
         getUser: jest.fn(),
+        setCustomUserClaims: jest.fn(),
     },
     db: {
         collection: jest.fn(),
@@ -13,8 +13,4 @@ jest.mock("../src/config/firebaseConfig", () => ({
 
 afterEach(() => {
     jest.clearAllMocks();
-});
-
-afterAll(() => {
-    jest.resetModules();
 });
