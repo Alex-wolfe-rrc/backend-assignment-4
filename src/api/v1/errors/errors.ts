@@ -88,3 +88,16 @@ export class AuthorizationError extends AppError {
         super(message, code, statusCode);
     }
 }
+
+/**
+ * Class representing request validation errors.
+ */
+export class ValidationError extends AppError {
+    constructor(
+        message: string,
+        code: string = "VALIDATION_ERROR",
+        statusCode: number = HTTP_STATUS.BAD_REQUEST
+    ) {
+        super(message, code, statusCode);
+    }
+}
