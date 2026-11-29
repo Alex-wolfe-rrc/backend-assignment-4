@@ -4,6 +4,7 @@ import { Request, Response, NextFunction } from "express";
 // Internal module imports
 import { auth } from "../../../config/firebaseConfig";
 import { successResponse } from "../models/responseModel";
+import { ValidationError } from "../errors/errors";
 
 const OK: number = 200;
 
@@ -22,7 +23,14 @@ export const setCustomClaims = async (
     const { uid, claims } = req.body;
 
     try {
-        await auth.setCustomUserClaims(uid, claims);
+        if (
+            typeof uid !== "string" ||
+            !claims ||
+            !["officer", "manager", "admin"].includes(claims.role)
+        ) {
+            throw new ValidationError("Invalid user ID or role");
+        }
+        await auth.setCustomUserClaims(uid, {role: claims.role,});
         res.status(OK).json(
             successResponse({}, `Custom claims set for user: ${uid}`)
         );
