@@ -1,55 +1,101 @@
-import request from "supertest";
+import request, { Response } from "supertest";
 import app from "../src/app";
-import * as itemController from "../src/api/v1/controllers/loanController";
-import { HTTP_STATUS } from "../src/constants/httpConstants";
+import { Loan } from "../src/api/v1/models/loanModel";
+import { loans } from "../src/api/v1/data/loans";
 
-jest.mock("../src/api/v1/controllers/loanController", () => ({
-    getAllItems: jest.fn((req, res) => res.status(HTTP_STATUS.OK).send()),
-    createItem: jest.fn((req, res) => res.status(HTTP_STATUS.CREATED).send()),
-    updateItem: jest.fn((req, res) => res.status(HTTP_STATUS.OK).send()),
-    deleteItem: jest.fn((req, res) => res.status(HTTP_STATUS.OK).send()),
-}));
+const initialLoans: Loan[] = structuredClone(loans);
 
-describe("Item Routes", () => {
-    afterEach(() => {
-        jest.clearAllMocks();
+describe("Loan API Endpoints", () => {
+    beforeEach(() => {
+        loans.splice(0, loans.length, ...structuredClone(initialLoans));
     });
 
-    describe("GET /api/v1/items/", () => {
-        it("should call getAllItems controller", async () => {
-            await request(app).get("/api/v1/items/");
-            expect(itemController.getAllItems).toHaveBeenCalled();
-        });
+    it("should retrieve all loan applications", async () => {
+        const response: Response = await request(app)
+            .get("/api/v1/loans");
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe(
+            "Loan applications retrieved"
+        );
+        expect(response.body.count).toBe(4);
+        expect(response.body.data).toHaveLength(4);
     });
 
-    describe("POST /api/v1/items/", () => {
-        it("should call createItem controller with valid data", async () => {
-            const mockItem = {
-                name: "Test Item",
-                description: "Test description",
-            }; 
+    it("should retrieve a loan by ID", async () => {
+        const response: Response = await request(app)
+            .get("/api/v1/loans/1");
 
-            await request(app).post("/api/v1/items/").send(mockItem);
-            expect(itemController.createItem).toHaveBeenCalled();
-        });
+        expect(response.status).toBe(200);
+        expect(response.body.data.applicant).toBe("John Smith");
     });
 
-    describe("PUT /api/v1/items/:id", () => {
-        it("should call updateItem controller with valid data", async () => {
-            const mockItem = {
-                name: "Updated Item",
-                description: "Updated description",
-            }; 
+    it("should create a loan application", async () => {
+        const response: Response = await request(app)
+            .post("/api/v1/loans")
+            .send({
+                applicant: "Test User",
+                amount: 75000,
+            });
 
-            await request(app).put("/api/v1/items/testId").send(mockItem);
-            expect(itemController.updateItem).toHaveBeenCalled();
-        });
+        expect(response.status).toBe(201);
+        expect(response.body.message).toBe(
+            "Loan application created"
+        );
+        expect(response.body.data.applicant).toBe("Test User");
+        expect(response.body.data.status).toBe("pending");
     });
 
-    describe("DELETE /api/v1/items/:id", () => {
-        it("should call deleteItem controller with valid data", async () => {
-            await request(app).delete("/api/v1/items/testId");
-            expect(itemController.deleteItem).toHaveBeenCalled();
-        });
+    it("should update a loan application", async () => {
+        const response: Response = await request(app)
+            .put("/api/v1/loans/1")
+            .send({
+                status: "under_review",
+            });
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.status).toBe("under_review");
     });
-})
+
+    it("should delete a loan application", async () => {
+        const response: Response = await request(app)
+            .delete("/api/v1/loans/2");
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe(
+            "Loan application deleted"
+        );
+
+        const checkResponse: Response = await request(app)
+            .get("/api/v1/loans/2");
+
+        expect(checkResponse.status).toBe(404);
+    });
+
+    it("should return 404 when a loan does not exist", async () => {
+        const response: Response = await request(app)
+            .get("/api/v1/loans/999");
+
+        expect(response.status).toBe(404);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.code).toBe("LOAN_NOT_FOUND");
+    });
+
+    it("should reject invalid loan application data", async () => {
+        const response: Response = await request(app)
+            .post("/api/v1/loans")
+            .send({
+                applicant: "",
+                amount: -100,
+            });
+
+        expect(response.status).toBe(400);
+    });
+
+    it("should reject an invalid loan ID", async () => {
+        const response: Response = await request(app)
+            .get("/api/v1/loans/abc");
+
+        expect(response.status).toBe(400);
+    });
+});

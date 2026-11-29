@@ -1,48 +1,40 @@
 /**
- * Interface representing a standard API response
- * @template T - The type of the data property
+ * Interface representing a standard API response.
  */
 interface ApiResponse<T> {
-    status: string;
+    success: boolean;
     data?: T;
     message?: string;
     error?: {
-        message : string, 
-        code : string
+        message: string;
+        code: string;
     };
-    code?: string;
-    timestamp?: string
+    timestamp?: string;
 }
 
 /**
- * Creates a success response object
- * @param data - The data to include in a response
- * @param message - A message providing additional information about the response
- * @returns
+ * Creates a success response object.
  */
 export const successResponse = <T>(
     data: T,
     message?: string
 ): ApiResponse<T> => ({
-    status: "success",
+    success: true,
     data,
     message,
 });
 
 /**
- * Creates an error resposne object
- * @param message - The error message
- * @param code - Optional error code for debugging
- * @returns
+ * Creates an error response object.
  */
 export const errorResponse = (
     message: string,
     code: string
 ): ApiResponse<null> => ({
-    status: "error",
+    success: false,
     error: {
         message,
-        code
+        code,
     },
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
 });
