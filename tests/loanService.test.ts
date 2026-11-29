@@ -1,76 +1,62 @@
-import * as itemService from "../src/api/v1/services/loanService";
-import * as firestoreRepository from "../src/api/v1/repositories/firestoreRepository";
-import { Item } from "../src/api/v1/models/loanModel";
+import * as loanService from "../src/api/v1/services/loanService";
+import { Loan } from "../src/api/v1/models/loanModel";
+import { loans } from "../src/api/v1/data/loans";
+import { ServiceError } from "../src/api/v1/errors/errors";
 
-// Mock the repository module
-// jest.mock replaces the entire module with an auto-mocked version
-jest.mock("../src/api/v1/repositories/firestoreRepository");
+const initialLoans: Loan[] = structuredClone(loans);
 
-describe("Item Service", () => {
+describe("Loan Service", () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        loans.splice(0, loans.length, ...structuredClone(initialLoans));
     });
 
-    it("should create an item successfully", async () => {
-        // Arrange
-        const mockItemData: {
-            name: string;
-            description: string;
-        } = {
-            name: "Test Item",
-            description: "Test Description",
-        };
-        const mockDocumentId: string = "test-item-id";
+    it("should retrieve all loan applications", () => {
+        const result: Loan[] = loanService.getAllLoans();
 
-        (firestoreRepository.createDocument as jest.Mock).mockResolvedValue(
-            mockDocumentId
-        );
-
-        // Act
-        const result: Item = await itemService.createItem(mockItemData);
-
-        // Assert
-        expect(firestoreRepository.createDocument).toHaveBeenCalledWith(
-            "items",
-            expect.objectContaining({
-                name: mockItemData.name,
-                description: mockItemData.description,
-                createdAt: expect.any(Date),
-                updatedAt: expect.any(Date),
-            })
-        );
-        expect(result.id).toBe(mockDocumentId);
-        expect(result.name).toBe(mockItemData.name);
+        expect(result).toHaveLength(4);
     });
 
-    it("should delete an item successfully", async () => {
-        // Arrange
-        const mockDocumentId: string = "test-item-id";
-        const mockItem: Item = {
-            id: mockDocumentId,
-            name: "Test Item",
-            description: "Test Description",
-            price: 100,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-        };
+    it("should retrieve a loan by ID", () => {
+        const result: Loan = loanService.getLoanById(1);
 
-        // jest.spyOn creates a mock for a specific method/function on an object, in our example the itemService
-        jest.spyOn(itemService, "getItemById").mockResolvedValue(mockItem);
+        expect(result.applicant).toBe("John Smith");
+        expect(result.amount).toBe(50000);
+    });
 
-        // jest.Mock replaces the auto-mocked version with our specific mocked implementation
-        (firestoreRepository.deleteDocument as jest.Mock).mockResolvedValue(
-            undefined
+    it("should throw an error when a loan does not exist", () => {
+        expect(() => loanService.getLoanById(999)).toThrow(
+            ServiceError
         );
+    });
 
-        // Act
-        await itemService.deleteItem(mockDocumentId);
+    it("should create a loan application", () => {
+        const result: Loan = loanService.createLoan({
+            applicant: "Test User",
+            amount: 75000,
+        });
 
-        // Assert
-        expect(itemService.getItemById).toHaveBeenCalledWith(mockDocumentId);
-        expect(firestoreRepository.deleteDocument).toHaveBeenCalledWith(
-            "items",
-            mockDocumentId
+        expect(result.applicant).toBe("Test User");
+        expect(result.amount).toBe(75000);
+        expect(result.status).toBe("pending");
+        expect(result.createdAt).toBeDefined();
+        expect(loans).toHaveLength(5);
+    });
+
+    it("should update a loan application", () => {
+        const result: Loan = loanService.updateLoan(1, {
+            status: "under_review",
+        });
+
+        expect(result.status).toBe("under_review");
+        expect(result.applicant).toBe("John Smith");
+    });
+
+    it("should delete a loan application", () => {
+        loanService.deleteLoan(2);
+
+        expect(loans).toHaveLength(3);
+        expect(() => loanService.getLoanById(2)).toThrow(
+            ServiceError
         );
     });
 });
