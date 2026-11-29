@@ -1,0 +1,31 @@
+info:
+  name: Create invalid copy
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{firebaseApiKey}}
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: key
+      value: "{{firebaseApiKey}}"
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+          "email": "officer@pixell-river.com",
+          "password": "officer",
+          "returnSecureToken": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

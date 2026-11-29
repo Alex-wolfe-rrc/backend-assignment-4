@@ -2,36 +2,51 @@ import express, { Router } from "express";
 import { validateRequest } from "../middleware/validate";
 import { loanSchemas } from "../validations/loanValidation";
 import * as loanController from "../controllers/loanController";
+import authenticate from "../middleware/authenticate";
+import isAuthorized from "../middleware/authorize";
 
 const router: Router = express.Router();
 
-// GET all loan applications
-router.get("/", loanController.getAllLoans);
+// Retrieve all loan applications
+router.get(
+    "/",
+    authenticate,
+    isAuthorized({ hasRole: ["officer", "manager", "admin"] }),
+    loanController.getAllLoans
+);
 
-// GET a single loan application
+// Retrieve a single loan application
 router.get(
     "/:id",
+    authenticate,
+    isAuthorized({ hasRole: ["officer", "manager", "admin"] }),
     validateRequest(loanSchemas.byId),
     loanController.getLoanById
 );
 
-// POST a new loan application
+// Create a loan application
 router.post(
     "/",
+    authenticate,
+    isAuthorized({ hasRole: ["manager", "admin"] }),
     validateRequest(loanSchemas.create),
     loanController.createLoan
 );
 
-// PUT an existing loan application
+// Update a loan application
 router.put(
     "/:id",
+    authenticate,
+    isAuthorized({ hasRole: ["manager", "admin"] }),
     validateRequest(loanSchemas.update),
     loanController.updateLoan
 );
 
-// DELETE a loan application
+// Delete a loan application
 router.delete(
     "/:id",
+    authenticate,
+    isAuthorized({ hasRole: ["admin"] }),
     validateRequest(loanSchemas.byId),
     loanController.deleteLoan
 );
