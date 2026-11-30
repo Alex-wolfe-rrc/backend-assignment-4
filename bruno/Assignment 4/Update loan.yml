@@ -13,6 +13,9 @@ http:
           "status": "under_review"
       }
   auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{managerToken}}
 
 settings:
   encodeUrl: true

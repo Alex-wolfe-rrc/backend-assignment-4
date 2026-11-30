@@ -10,6 +10,9 @@ http:
     type: json
     data: ""
   auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{adminToken}}
 
 settings:
   encodeUrl: true
