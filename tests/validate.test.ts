@@ -1,8 +1,9 @@
+import { ValidationResult } from "joi";
 import { loanSchemas } from "../src/api/v1/validations/loanValidation";
 
 describe("Loan Validation", () => {
     it("should accept valid loan application data", () => {
-        const result = loanSchemas.create.body!.validate({
+        const result: ValidationResult = loanSchemas.create.body!.validate({
             applicant: "Test User",
             amount: 75000,
         });
@@ -11,7 +12,7 @@ describe("Loan Validation", () => {
     });
 
     it("should reject a missing applicant", () => {
-        const result = loanSchemas.create.body!.validate({
+        const result: ValidationResult = loanSchemas.create.body!.validate({
             amount: 75000,
         });
 
@@ -19,7 +20,7 @@ describe("Loan Validation", () => {
     });
 
     it("should reject a negative loan amount", () => {
-        const result = loanSchemas.create.body!.validate({
+        const result: ValidationResult = loanSchemas.create.body!.validate({
             applicant: "Test User",
             amount: -100,
         });
@@ -28,7 +29,7 @@ describe("Loan Validation", () => {
     });
 
     it("should reject a zero loan amount", () => {
-        const result = loanSchemas.create.body!.validate({
+        const result: ValidationResult = loanSchemas.create.body!.validate({
             applicant: "Test User",
             amount: 0,
         });
@@ -37,7 +38,7 @@ describe("Loan Validation", () => {
     });
 
     it("should accept a valid status update", () => {
-        const result = loanSchemas.update.body!.validate({
+        const result: ValidationResult = loanSchemas.update.body!.validate({
             status: "under_review",
         });
 
@@ -45,7 +46,7 @@ describe("Loan Validation", () => {
     });
 
     it("should reject an invalid loan status", () => {
-        const result = loanSchemas.update.body!.validate({
+        const result: ValidationResult = loanSchemas.update.body!.validate({
             status: "invalid",
         });
 
@@ -53,7 +54,7 @@ describe("Loan Validation", () => {
     });
 
     it("should reject an empty update", () => {
-        const result = loanSchemas.update.body!.validate({});
+        const result: ValidationResult = loanSchemas.update.body!.validate({});
 
         expect(result.error).toBeDefined();
     });
