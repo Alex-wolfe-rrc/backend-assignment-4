@@ -1,0 +1,14 @@
+name: Local
+variables:
+  - name: baseUrl
+    value: http://localhost:3000
+  - secret: true
+    name: firebaseApiKey
+  - secret: true
+    name: officerToken
+  - secret: true
+    name: managerToken
+  - secret: true
+    name: adminToken
+  - secret: true
+    name: officerPassword

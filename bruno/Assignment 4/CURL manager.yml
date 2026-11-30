@@ -1,0 +1,39 @@
+info:
+  name: CURL manager
+  type: http
+  seq: 11
+
+http:
+  method: post
+  url: https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{firebaseApiKey}}
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: key
+      value: "{{firebaseApiKey}}"
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "email": "manager@pixell-river.com",
+        "password": "manager",
+        "returnSecureToken": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+            bru.setEnvVar("managerToken", res.getBody().idToken);
+        }
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

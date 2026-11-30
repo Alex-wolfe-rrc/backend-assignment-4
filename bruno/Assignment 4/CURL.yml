@@ -1,0 +1,39 @@
+info:
+  name: CURL
+  type: http
+  seq: 10
+
+http:
+  method: post
+  url: https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={{firebaseApiKey}}
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: key
+      value: "{{firebaseApiKey}}"
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "email": "officer@pixell-river.com",
+        "password": "{{officerPassword}}",
+        "returnSecureToken": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+            bru.setEnvVar("officerToken", res.getBody().idToken);
+        }
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,71 @@
+// External library imports
+import { Request, Response, NextFunction } from "express";
+import { DecodedIdToken } from "firebase-admin/auth";
+import { AuthenticationError } from "../errors/errors";
+import { getErrorCode } from "../utils/errorUtils";
+
+// Internal module imports
+import { auth } from "../../../config/firebaseConfig";
+
+/**
+ * Middleware to authenticate a user using a Firebase ID token.
+ * Now integrated with centralized error handling system.
+ *
+ * This middleware:
+ * - Extracts the token from the Authorization header
+ * - Verifies the token with Firebase Auth
+ * - Stores user information in res.locals for downstream middleware
+ * - Throws standardized AuthenticationError for any failures
+ *
+ * @param {Request} req - The request object.
+ * @param {Response} res - The response object.
+ * @param {NextFunction} next - The next middleware function.
+ * @returns {Promise<void>}
+ */
+const authenticate = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const authHeader: string | undefined = req.headers.authorization;
+        const token: string | undefined = authHeader?.startsWith("Bearer ")
+            ? authHeader.split(" ")[1]
+            : undefined;
+
+        if (!token) {
+            next(
+                new AuthenticationError(
+                    "Unauthorized: No token provided",
+                    "TOKEN_NOT_FOUND"
+                )
+            );
+            return;
+        }
+
+        const decodedToken: DecodedIdToken = await auth.verifyIdToken(token);
+        res.locals.uid = decodedToken.uid;
+        res.locals.role = decodedToken.role;
+        next();
+
+    } catch (error: unknown) {
+        if (getErrorCode(error) === "auth/id-token-expired") {
+            next(
+                new AuthenticationError(
+                    "Unauthorized: Token expired",
+                    "TOKEN_EXPIRED"
+                )
+            );
+            return;
+        }
+
+        next(
+            new AuthenticationError(
+                "Unauthorized: Invalid token",
+                "TOKEN_INVALID"
+            )
+        );
+    }
+};
+
+export default authenticate;

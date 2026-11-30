@@ -1,0 +1,25 @@
+info:
+  name: Update loan
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/v1/loans/1"
+  body:
+    type: json
+    data: |-
+      {
+          "status": "under_review"
+      }
+  auth: inherit
+  headers:
+    - name: Authorization
+      value: Bearer {{managerToken}}
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
